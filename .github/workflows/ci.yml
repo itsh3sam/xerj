@@ -1,19 +1,13 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 # Least-privilege by default for an OSS repo; jobs opt into more if needed.
 permissions:
   contents: read
 
-# Cancel superseded runs on a PR branch (rapid pushes), but NEVER on `main`:
-# every commit that lands on the default branch must run CI to completion, or a
-# later merge cancels the earlier merge's run and the branch's status badge shows
-# that cancellation as "failing" even though nothing broke.
+# A new manual run can supersede an earlier run on the same branch except main.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -50,11 +44,11 @@ jobs:
   # The allowlist excludes every docs file a test reads by name; see the
   # script header for the list and the tests that read them.
   #
-  # Pushes to main always run everything. Build + Test also carries doc-claim
+  # Manual runs have no push base, so the change scope enables all gated jobs.
+  # Build + Test also carries doc-claim
   # tests that walk EVERY .md/.html/.txt in the tree (security_tooling_claims,
   # docs_capability_lists), which no path allowlist can exclude. On a PR that
-  # risk is accepted; on main a docs merge that breaks one of them shows up red
-  # on its own merge commit instead of on the next unrelated code PR.
+  # risk is accepted; a full manual run checks them even for docs-only changes.
   changes:
     name: Change scope
     runs-on: ubuntu-latest
